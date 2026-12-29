@@ -6,7 +6,7 @@ namespace LiveTennisApi\Model;
 
 /**
  * A published bulk package — monthly for `tape`/`rankings`, yearly for
- * `rally`/`archive`. PRO tier and above, or a package subscription;
+ * `rally`/`archive`. ULTRA tier, or a package subscription;
  * `kind=rankings`, `kind=rally` and `?year=` archive listings carry their
  * own gates (see the client methods), while `kind=archive` carries the same
  * entitlement as the tape packages.

@@ -14,8 +14,8 @@ namespace LiveTennisApi\Model;
  * `score` is nullable — an upcoming match has no score yet, and the field
  * arrives as JSON `null`, so callers must null-check it.
  *
- * `market` is present from PRO, `analysis` from ULTRA — both are ABSENT (not
- * null) below those tiers, so treat `null` as "not entitled / not available"
+ * `market` and `analysis` are present from ULTRA. Both are ABSENT (not
+ * null) below ULTRA, so treat `null` as "not entitled / not available"
  * rather than "no market exists". `has_market` / `has_analysis` answer the
  * existence question on every tier.
  */
@@ -129,7 +129,7 @@ final class TennisMatch extends Model
      */
     public ?array $tape = null;
 
-    /** PRO+ only (absent below). */
+    /** ULTRA only (absent below). */
     public ?Market $market = null;
 
     /** ULTRA only (absent below). */

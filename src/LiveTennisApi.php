@@ -62,7 +62,7 @@ use Psr\Http\Message\ResponseInterface;
  */
 final class LiveTennisApi
 {
-    public const VERSION = '1.2.1';
+    public const VERSION = '1.2.2';
     public const DEFAULT_BASE_URL = 'https://api.livetennisapi.com/api/public/v1';
     public const DEFAULT_TIMEOUT = 30.0;
     public const DEFAULT_MAX_RETRIES = 2;
@@ -163,7 +163,7 @@ final class LiveTennisApi
     }
 
     /**
-     * Full match detail. Embeds `market` at PRO and `analysis` at ULTRA.
+     * Full match detail. Embeds `market` and `analysis` at ULTRA.
      */
     public function getMatch(int $matchId): ?TennisMatch
     {
@@ -179,7 +179,7 @@ final class LiveTennisApi
     }
 
     /**
-     * Match events, newest first. **PRO.**
+     * Match events, newest first. **ULTRA.**
      *
      * @return Page<Event>
      */
@@ -228,7 +228,7 @@ final class LiveTennisApi
     }
 
     /**
-     * Match-winner market(s) for a match. **PRO.**
+     * Match-winner market(s) for a match. **ULTRA.**
      *
      * @return Page<Market>
      */
@@ -241,7 +241,7 @@ final class LiveTennisApi
     }
 
     /**
-     * Market with recent price ticks per side, newest first. **PRO.**
+     * Market with recent price ticks per side, newest first. **ULTRA.**
      */
     public function getMarketPrices(int $matchId, int $limit = 50): ?Market
     {
@@ -250,7 +250,7 @@ final class LiveTennisApi
 
     /**
      * Bare price ticks of the mapped match-winner market, newest first (no
-     * market wrapper). **PRO.** `$limit` caps at 500; `$minutes` bounds the
+     * market wrapper). **ULTRA.** `$limit` caps at 500; `$minutes` bounds the
      * lookback window (max 1440). 404 when the match has no mapped market.
      *
      * There is no offset here — the page's `meta->has_more` means the
@@ -499,15 +499,15 @@ final class LiveTennisApi
     }
 
     /**
-     * Rankings. TWO MODES, gated differently:
+     * Rankings. **ULTRA** in both modes:
      *
-     *  - WITHOUT `$players` (**PRO**) — the FULL published table in rank
+     *  - WITHOUT `$players`: the FULL published table in rank
      *    order for exactly one `$systems` value, the newest week at or
      *    before `$asOf`; rows carry `player_name` as published and a null
      *    `player_id` for players outside our roster. `utr` has no listing
      *    (a rating, not a ranking).
-     *  - WITH `$players` ids (**ULTRA**) — per-player point-in-time
-     *    records: per system, the newest record effective ON OR BEFORE
+     *  - WITH `$players` ids: per-player point-in-time
+     *    records, giving per system the newest record effective ON OR BEFORE
      *    `$asOf`, never one dated after it.
      *
      * Systems: `atp|wta|itf_jt|itf_mt|itf_wt|utr`. The page's `meta` is a
@@ -633,7 +633,7 @@ final class LiveTennisApi
     }
 
     /**
-     * List pre-built bulk packages, newest period first. **PRO** (or a
+     * List pre-built bulk packages, newest period first. **ULTRA** (or a
      * package subscription).
      *
      * `$kind`: `tape` (default) = monthly point-by-point match tapes;
@@ -661,7 +661,7 @@ final class LiveTennisApi
 
     /**
      * One package's JSON manifest — period YYYY-MM, or the bare year YYYY
-     * for the yearly `rally`/`archive` kinds. **PRO** (or a package
+     * for the yearly `rally`/`archive` kinds. **ULTRA** (or a package
      * subscription); `$kind = 'rankings'` and `$kind = 'rally'` require
      * ULTRA, while `$kind = 'archive'` carries the same entitlement as the
      * tape packages. The manifest lists the downloadable files with sizes

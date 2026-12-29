@@ -8,6 +8,7 @@ use LiveTennisApi\Exception\AbuseThrottled;
 use LiveTennisApi\Exception\ApiConnectionError;
 use LiveTennisApi\Exception\ApiTimeoutError;
 use LiveTennisApi\Exception\BadRequest;
+use LiveTennisApi\Exception\ErrorFactory;
 use LiveTennisApi\Exception\NotFound;
 use LiveTennisApi\Exception\RateLimited;
 use LiveTennisApi\Exception\ServerError;
@@ -108,7 +109,8 @@ final class ClientTest extends TestCase
 
     public function test403ThrowsUpgradeRequiredWithTier(): void
     {
-        // Required scenario: 403 -> UpgradeRequired, with inferred tier.
+        // Required scenario: 403 -> UpgradeRequired. The body names no plan,
+        // so the tier comes from the path table and the message names none.
         $mock = (new MockClient())->queueJson(['error' => 'upgrade_required'], 403);
 
         try {
@@ -118,8 +120,118 @@ final class ClientTest extends TestCase
             $this->assertSame(403, $e->getStatusCode());
             $this->assertSame('upgrade_required', $e->errorCode());
             $this->assertSame('ULTRA', $e->getRequiredTier());
-            $this->assertStringContainsString('ULTRA', $e->getMessage());
+            $this->assertSame(
+                'upgrade_required: this endpoint needs a higher plan. See https://livetennisapi.com/#pricing',
+                $e->getMessage(),
+            );
         }
+    }
+
+    public function test403BodyNamingUltraGivesUltraMessage(): void
+    {
+        $mock = (new MockClient())->queueJson(['error' => 'upgrade_required', 'upgrade_tier' => 'ultra'], 403);
+
+        try {
+            $this->client($mock)->listMatchEvents(1);
+            $this->fail('expected UpgradeRequired');
+        } catch (UpgradeRequired $e) {
+            $this->assertSame('ULTRA', $e->getRequiredTier());
+            $this->assertSame(
+                'upgrade_required: this endpoint needs the ULTRA plan. See https://livetennisapi.com/#pricing',
+                $e->getMessage(),
+            );
+        }
+    }
+
+    public function test403BodyNamingNothingSaysHigherPlan(): void
+    {
+        // The five moved features fall back to ULTRA, but the message only
+        // names a plan the API named.
+        $calls = [
+            static fn ($c) => $c->listMatchEvents(1),
+            static fn ($c) => $c->listMarkets(1),
+            static fn ($c) => $c->getMarketPrices(1),
+            static fn ($c) => $c->listMatchPrices(1),
+            static fn ($c) => $c->listRankings(),
+            static fn ($c) => $c->listRankings([1]),
+            static fn ($c) => $c->listHistoryPackages(),
+            static fn ($c) => $c->getHistoryPackage('2026-07'),
+        ];
+        foreach ($calls as $i => $call) {
+            $mock = (new MockClient())->queueJson(['error' => 'upgrade_required'], 403);
+            try {
+                $call($this->client($mock));
+                $this->fail("call {$i}: expected UpgradeRequired");
+            } catch (UpgradeRequired $e) {
+                $this->assertSame('ULTRA', $e->getRequiredTier(), "call {$i}");
+                $this->assertStringContainsString('needs a higher plan', $e->getMessage(), "call {$i}");
+                $this->assertStringNotContainsString('ULTRA', $e->getMessage(), "call {$i}");
+            }
+        }
+    }
+
+    public function test403BodyPlanWinsOverThePathTable(): void
+    {
+        // The table says BASIC for /h2h. The API's answer wins, trimmed and
+        // case-insensitive.
+        $mock = (new MockClient())->queueJson(['error' => 'upgrade_required', 'upgrade_tier' => ' Pro '], 403);
+
+        try {
+            $this->client($mock)->getHeadToHead('djokovic', 'nadal');
+            $this->fail('expected UpgradeRequired');
+        } catch (UpgradeRequired $e) {
+            $this->assertSame('PRO', $e->getRequiredTier());
+            $this->assertStringContainsString('needs the PRO plan', $e->getMessage());
+        }
+    }
+
+    public function test403UnknownBodyPlanIsIgnored(): void
+    {
+        $mock = (new MockClient())->queueJson(['error' => 'upgrade_required', 'upgrade_tier' => 'platinum'], 403);
+
+        try {
+            $this->client($mock)->listMarkets(1);
+            $this->fail('expected UpgradeRequired');
+        } catch (UpgradeRequired $e) {
+            $this->assertSame('ULTRA', $e->getRequiredTier());
+            $this->assertStringContainsString('needs a higher plan', $e->getMessage());
+            $this->assertStringNotContainsString('platinum', $e->getMessage());
+        }
+    }
+
+    public function testFallbackTableMovesTheFiveFeaturesToUltra(): void
+    {
+        foreach ([
+            '/matches/1/events',
+            '/markets',
+            '/markets/1/prices',
+            '/matches/1/prices',
+            '/rankings',
+            '/players/1/stats',
+            '/history/packages',
+            '/history/packages/2026-07',
+        ] as $path) {
+            $this->assertSame('ULTRA', ErrorFactory::requiredTierFor($path), $path);
+        }
+        // `/history/packages` sits above the BASIC `/history` marker.
+        $this->assertSame('BASIC', ErrorFactory::requiredTierFor('/history/matches'));
+        $this->assertSame('BASIC', ErrorFactory::requiredTierFor('/h2h'));
+        $this->assertSame('ULTRA', ErrorFactory::requiredTierFor('/matches/1/statistics'));
+        $this->assertNull(ErrorFactory::requiredTierFor('/matches'));
+        $this->assertNull(ErrorFactory::requiredTierFor('/players/1'));
+    }
+
+    public function testTierFromBody(): void
+    {
+        $this->assertSame('ULTRA', ErrorFactory::tierFromBody(['upgrade_tier' => 'ultra']));
+        $this->assertSame('BASIC', ErrorFactory::tierFromBody(['upgrade_tier' => "\tBasic\n"]));
+        $this->assertSame('FREE', ErrorFactory::tierFromBody(['upgrade_tier' => 'FREE']));
+        $this->assertNull(ErrorFactory::tierFromBody(['upgrade_tier' => 'gold']));
+        $this->assertNull(ErrorFactory::tierFromBody(['upgrade_tier' => '']));
+        $this->assertNull(ErrorFactory::tierFromBody(['upgrade_tier' => 3]));
+        $this->assertNull(ErrorFactory::tierFromBody(['error' => 'upgrade_required']));
+        $this->assertNull(ErrorFactory::tierFromBody(null));
+        $this->assertNull(ErrorFactory::tierFromBody('ultra'));
     }
 
     public function test403IsNeverRetried(): void
