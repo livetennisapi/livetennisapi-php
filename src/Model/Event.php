@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LiveTennisApi\Model;
 
 /**
- * A match event (break, set_won, game_won, momentum_run). PRO tier and above.
+ * A match event (break, set_won, game_won, momentum_run). ULTRA tier.
  */
 final class Event extends Model
 {

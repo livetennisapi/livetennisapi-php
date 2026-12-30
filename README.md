@@ -55,7 +55,7 @@ foreach ($client->listMatches('live') as $match) {
 
 Get a free key at [livetennisapi.com/subscribe/free](https://livetennisapi.com/subscribe/free)
 — no card needed. A free key allows 100 requests/day, so poll no faster than
-every 15 minutes; an always-on dashboard should run on BASIC or above.
+every 15 minutes. Live scores pushed to a site or app need ULTRA and its push feed.
 
 ## Methods
 
@@ -63,16 +63,16 @@ every 15 minutes; an always-on dashboard should run on BASIC or above.
 | --- | --- | --- |
 | `health()` | `/health` | — |
 | `listMatches($status, $tour, …, $filters)` | `/matches` | FREE (`status=completed` BASIC) |
-| `getMatch($id)` | `/matches/{id}` | FREE (+market PRO, +analysis ULTRA) |
+| `getMatch($id)` | `/matches/{id}` | FREE (+market ULTRA⁵, +analysis ULTRA) |
 | `getMatchScore($id)` | `/matches/{id}/score` | FREE |
-| `listMatchEvents($id, …)` | `/matches/{id}/events` | PRO |
+| `listMatchEvents($id, …)` | `/matches/{id}/events` | ULTRA⁵ |
 | `getMatchAnalysis($id)` | `/matches/{id}/analysis` | ULTRA |
 | `getMatchStatistics($id)` | `/matches/{id}/statistics` | ULTRA |
 | `searchPlayers($search, …)` | `/players` | FREE |
 | `getPlayer($id)` | `/players/{id}` | FREE |
-| `listMarkets($id)` | `/markets` | PRO |
-| `getMarketPrices($id, $limit)` | `/markets/{id}/prices` | PRO |
-| `listMatchPrices($id, $limit, $minutes)` | `/matches/{id}/prices` | PRO |
+| `listMarkets($id)` | `/markets` | ULTRA⁵ |
+| `getMarketPrices($id, $limit)` | `/markets/{id}/prices` | ULTRA⁵ |
+| `listMatchPrices($id, $limit, $minutes)` | `/matches/{id}/prices` | ULTRA⁵ |
 | `listFixtures($tour, …)` | `/fixtures` | FREE |
 | `listTournaments($search, $tour, …)` | `/tournaments` | FREE |
 | `getTournament($id)` | `/tournaments/{id}` | FREE |
@@ -84,9 +84,9 @@ every 15 minutes; an always-on dashboard should run on BASIC or above.
 | `getArchiveMatch($id)` | `/history/archive/matches/{id}` | BASIC¹ |
 | `listArchivePlayers($filters, …)` | `/history/archive/players` | BASIC¹ |
 | `getArchiveCareer($name)` | `/history/archive/career` | BASIC¹ |
-| `listRankings($players, $asOf, $systems, …)` | `/rankings` | PRO listing / ULTRA per-player² |
-| `listHistoryPackages($kind, $year)` | `/history/packages` | PRO¹ ³ |
-| `getHistoryPackage($period, $kind)` | `/history/packages/{period}` | PRO¹ ³ |
+| `listRankings($players, $asOf, $systems, …)` | `/rankings` | ULTRA² ⁵ |
+| `listHistoryPackages($kind, $year)` | `/history/packages` | ULTRA¹ ³ ⁵ |
+| `getHistoryPackage($period, $kind)` | `/history/packages/{period}` | ULTRA¹ ³ ⁵ |
 | `listRallyMatches($filters, …)` | `/rally/matches` | ULTRA |
 | `getRallyMatch($id, …)` | `/rally/matches/{id}` | ULTRA |
 | `getMatchRally($matchId, …)` | `/history/matches/{id}/rally` | ULTRA |
@@ -99,8 +99,8 @@ every 15 minutes; an always-on dashboard should run on BASIC or above.
 
 ¹ Also unlocked by [History plans](https://livetennisapi.com/products) — a
 History grant works even on a free core key.
-² Without `$players` (PRO): the full published table in rank order for exactly
-one system. With `$players` ids (ULTRA): per-player point-in-time records —
+² Without `$players`: the full published table in rank order for exactly
+one system. With `$players` ids: per-player point-in-time records,
 the newest record effective on or before `$asOf`, never one dated after it.
 ³ `$kind` is `tape` (default) | `rankings` | `rally` | `archive`.
 `rankings` and `rally` (the yearly charted-rally exports) need ULTRA;
@@ -110,6 +110,7 @@ archive listing needs ULTRA (or the matching History package/plan).
 ⁴ Direct keys only (RapidAPI keys get 403 `direct_key_required`); max 3
 webhooks per key (a 409 `Conflict`, `webhook_limit`). The signing `secret`
 is returned exactly once, on the create response — store it.
+⁵ A Pro subscription that was active when the change took effect on 30 December 2026 keeps these while it runs.
 
 `paginate('searchPlayers', ['djokovic'])` walks every page, yielding items;
 filters ride along as trailing args:
@@ -129,6 +130,8 @@ vocabulary is `atp|wta|challenger|itf|juniors`. Unknown filter values are a
 | BASIC | 60 | 1,000/day | $9.99/mo |
 | PRO | 300 | 10,000/day | $29.99/mo |
 | ULTRA | 600 | 500,000/day | $99.99/mo |
+
+PRO is the BASIC data with 10,000 calls a day and 300 a minute.
 
 Every response carries `X-RateLimit-Limit` / `X-RateLimit-Remaining` /
 `X-RateLimit-Reset` headers for the per-minute window, and a `Retry-After`
@@ -162,6 +165,10 @@ try {
     sleep((int) ($e->getRetryAfter() ?? 60));
 }
 ```
+
+`UpgradeRequired::getRequiredTier()` is the plan the API names in the 403
+body's `upgrade_tier`. When the body names none, it falls back to the table
+above, and the message says "a higher plan" instead of naming one.
 
 `ApiStatusError` carries `getStatusCode()`, `getBody()`, `getHeaders()`,
 `getRequestUrl()` and `errorCode()`. `429` and `5xx` are retried with backoff

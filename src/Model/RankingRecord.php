@@ -12,10 +12,9 @@ namespace LiveTennisApi\Model;
  * populate `rank`+`points`; UTR populates `rating` and leaves rank/points
  * null, because UTR is a rating and has no rank.
  *
- * Listing rows (PRO mode) carry `player_name` as the ranking publisher
- * printed it, with a null `player_id` for players outside our roster — the
- * table has no silent holes. Per-player records (ULTRA mode) omit
- * `player_name`.
+ * Listing rows carry `player_name` as the ranking publisher printed it,
+ * with a null `player_id` for players outside our roster, so the table has
+ * no silent holes. Per-player records omit `player_name`.
  */
 final class RankingRecord extends Model
 {

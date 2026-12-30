@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.2] - 2026-12-30
+
+### Changed
+- Match events, market prices, the rankings listing, player stats and bulk packages need ULTRA from 30 December 2026.
+- The fallback tier table, the doc comments and the README now say ULTRA for these five. Rankings are ULTRA in both modes.
+- A Pro subscription that was active when the change took effect keeps these while it runs.
+- PRO is the BASIC data with 10,000 calls a day and 300 a minute.
+
+### Fixed
+- `UpgradeRequired::getRequiredTier()` now reads the plan from `upgrade_tier` in the 403 body. It falls back to the client's table only when the body names none.
+- The 403 message names a plan only when the API named it. Otherwise it says the endpoint needs a higher plan.
+- The README no longer suggests BASIC for an always-on dashboard. Live scores pushed to a site or app need ULTRA.
+
 ## [1.2.1] - 2026-12-11
 
 ### Changed

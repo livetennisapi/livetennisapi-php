@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LiveTennisApi\Model;
 
 /**
- * A match-winner market. PRO tier and above.
+ * A match-winner market. ULTRA tier.
  */
 final class Market extends Model
 {

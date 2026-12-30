@@ -14,9 +14,9 @@ namespace LiveTennisApi\Exception;
 final class ErrorFactory
 {
     /**
-     * Endpoints that need more than the FREE floor, so a 403 can say which tier
-     * is needed rather than surfacing the API's bare `{"error":"upgrade_required"}`.
-     * First matching marker wins.
+     * Endpoints that need more than the FREE floor. This is only the fallback
+     * for a 403 whose body names no plan in `upgrade_tier`. The API's own
+     * answer always wins. First matching marker wins.
      *
      * @var array<int, array{0: string, 1: string}>
      */
@@ -27,19 +27,25 @@ final class ErrorFactory
         ['/charting', 'ULTRA'],
         ['/ws-token', 'ULTRA'],
         ['/webhooks', 'ULTRA'],
-        ['/events', 'PRO'],
-        ['/markets', 'PRO'],
-        ['/prices', 'PRO'],
-        // Listing mode (no ?player=) is PRO; per-player as-of mode is ULTRA.
-        // Path-based inference can only state the floor.
-        ['/rankings', 'PRO'],
-        ['/history/packages', 'PRO'],
+        // Events, markets and prices, rankings in both modes, player stats
+        // and bulk packages are ULTRA since 2026-12-30. `/history/packages`
+        // must stay above the BASIC `/history` marker.
+        ['/events', 'ULTRA'],
+        ['/markets', 'ULTRA'],
+        ['/prices', 'ULTRA'],
+        ['/rankings', 'ULTRA'],
+        ['/stats', 'ULTRA'],
+        ['/history/packages', 'ULTRA'],
         ['/h2h', 'BASIC'],
         ['/history', 'BASIC'],
     ];
 
+    /** The plan names a 403 body may carry in `upgrade_tier`. */
+    private const KNOWN_TIERS = ['FREE', 'BASIC', 'PRO', 'ULTRA'];
+
     /**
      * The lowest tier that unlocks an endpoint, or null for a FREE endpoint.
+     * A static table. Prefer {@see tierFromBody()} when there is a body.
      */
     public static function requiredTierFor(string $path): ?string
     {
@@ -50,6 +56,23 @@ final class ErrorFactory
         }
 
         return null;
+    }
+
+    /**
+     * The plan a 403 body names in `upgrade_tier`, upper-cased, or null.
+     * Only FREE, BASIC, PRO and ULTRA are accepted. Any other value is null.
+     *
+     * @param mixed $body
+     */
+    public static function tierFromBody(mixed $body): ?string
+    {
+        if (!is_array($body) || !isset($body['upgrade_tier']) || !is_string($body['upgrade_tier'])) {
+            return null;
+        }
+
+        $tier = strtoupper(trim($body['upgrade_tier']));
+
+        return in_array($tier, self::KNOWN_TIERS, true) ? $tier : null;
     }
 
     /**
